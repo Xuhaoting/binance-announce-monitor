@@ -1,20 +1,22 @@
-# Binance Announce Monitor
+# Binance Monitor - 币安公告 + X 账号监控技能
 
-> 币安公告 + X 账号实时监控技能 - 第一时间获取币安官方动态
+> 一站式监控币安官方公告和 X 账号动态，第一时间获取币安最新信息
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://clawhub.ai)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://clawhub.ai)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green.svg)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
+---
+
 ## 📖 简介
 
-Binance Announce Monitor 是一个 OpenClaw 技能，用于实时监控币安（Binance）官方公告，检测到新公告时立即通过飞书发送通知给用户。
+Binance Monitor 是一个 OpenClaw 技能，用于实时监控币安（Binance）官方公告和 X（Twitter）账号动态，检测到新内容时立即通过飞书发送通知给用户。
 
 ### 核心特性
 
-- ⚡ **实时监控** - 公告 API 每 30 秒检查，X 账号每分钟检查
-- 🔔 **即时通知** - 检测到新动态立即推送飞书消息
-- 📝 **内容摘要** - 自动提取公告/推文内容
+- ⚡ **双重监控** - 同时监控公告 API 和 X 账号动态
+- 🔔 **即时通知** - 检测到新内容立即推送飞书消息
+- 📝 **内容摘要** - 自动提取公告/推文关键信息
 - 🐦 **X 账号监控** - 监控 @binance 和 @binancezh 两个官方账号
 - 💾 **状态持久化** - 智能记录已读动态，避免重复通知
 - 🔄 **自动运行** - 后台持续监控，无需人工干预
@@ -72,7 +74,7 @@ cp config.example.json config.json
 
 | 参数 | 默认值 | 必填 | 说明 |
 |------|--------|------|------|
-| `checkIntervalSeconds` | 30 | 否 | 检查间隔（秒），建议 >= 30 |
+| `checkIntervalSeconds` | 30 | 否 | 公告检查间隔（秒），建议 >= 30 |
 | `targetUser` | 当前用户 | 否 | 飞书 open_id |
 | `channel` | feishu | 否 | 通知渠道 |
 
@@ -128,10 +130,10 @@ cat binance-*-notify.json
 #### 使用 nohup
 
 ```bash
-nohup node monitor.js > monitor.log 2>&1 &
+nohup ./start-all.sh > monitor.log 2>&1 &
 
 # 查看进程
-ps aux | grep monitor.js
+ps aux | grep -E "(monitor|x-monitor).js"
 
 # 停止进程
 kill <PID>
@@ -144,7 +146,7 @@ kill <PID>
 screen -S binance-monitor
 
 # 启动监控
-node monitor.js
+./start-all.sh
 
 # 退出屏幕（保持运行）
 Ctrl+A, D
@@ -162,14 +164,14 @@ Ctrl+C
 
 ```ini
 [Unit]
-Description=Binance Announce Monitor
+Description=Binance Monitor (Announce + X)
 After=network.target
 
 [Service]
 Type=simple
 User=your-user
 WorkingDirectory=/path/to/binance-announce-monitor
-ExecStart=/usr/bin/node monitor.js
+ExecStart=/bin/bash ./start-all.sh
 Restart=always
 RestartSec=10
 
@@ -204,7 +206,7 @@ sudo journalctl -u binance-monitor -f
 
 {公告摘要}
 
-👉 [查看详情](链接)
+👉 [查看详情](https://www.binance.com/en/support/announcement/{id})
 ```
 
 ### X 账号动态通知
@@ -216,11 +218,12 @@ sudo journalctl -u binance-monitor -f
 
 {推文内容}
 
-👉 [查看推文](链接)
+👉 [查看推文](https://twitter.com/{account})
 ```
 
 ### 示例
 
+**公告通知：**
 ```
 📢 **币安新公告**
 
@@ -231,6 +234,7 @@ Binance will list XXX (XXX) and open trading for XXX/BTC, XXX/USDT, XXX/BNB, XXX
 👉 [查看详情](https://www.binance.com/en/support/announcement/12345678)
 ```
 
+**X 动态通知：**
 ```
 🐦 **币安 X 动态**
 
@@ -280,7 +284,7 @@ Binance will list XXX (XXX) and open trading for XXX/BTC, XXX/USDT, XXX/BNB, XXX
 
 ### 修改检查频率
 
-编辑 `monitor.js` 中的配置：
+**公告监控：** 编辑 `monitor.js`
 
 ```javascript
 const CONFIG = {
@@ -289,43 +293,56 @@ const CONFIG = {
 };
 ```
 
-⚠️ **注意**: 不建议设置为低于 10 秒，可能触发 API 限流。
-
-### 添加多个通知接收者
-
-修改 `sender.js`，支持多用户：
+**X 账号监控：** 编辑 `x-monitor.js`
 
 ```javascript
 const CONFIG = {
-    targetUsers: [
-        { id: 'ou_xxx1', channel: 'feishu' },
-        { id: 'ou_xxx2', channel: 'telegram' }
+    checkIntervalMs: 60000,  // 改为 120000 即 2 分钟
+    // ...
+};
+```
+
+⚠️ **注意**: 不建议设置为低于 10 秒，可能触发 API 限流。
+
+### 添加其他 X 账号
+
+编辑 `x-monitor.js` 中的 `CONFIG.accounts`：
+
+```javascript
+const CONFIG = {
+    accounts: [
+        {
+            id: 'binance',
+            name: 'Binance 英文',
+            url: 'https://r.jina.ai/twitter/binance',
+            lang: 'en'
+        },
+        {
+            id: 'binancezh',
+            name: 'Binance 中文',
+            url: 'https://r.jina.ai/twitter/binancezh',
+            lang: 'zh'
+        },
+        {
+            id: 'cz_binance',
+            name: 'CZ',
+            url: 'https://r.jina.ai/twitter/cz_binance',
+            lang: 'en'
+        }
     ]
 };
 ```
 
 ### 添加其他通知渠道
 
-在 `queueNotification` 函数中添加：
+修改通知函数，支持：
 
-```javascript
-// Telegram
-if (CONFIG.channel === 'telegram') {
-    // 调用 Telegram Bot API
-}
+- Telegram Bot
+- Discord Webhook
+- 微信企业机器人
+- 邮件通知
 
-// Discord
-if (CONFIG.channel === 'discord') {
-    // 调用 Discord Webhook
-}
-
-// 邮件
-if (CONFIG.channel === 'email') {
-    // 调用 SMTP 或邮件 API
-}
-```
-
-### 监控多个交易所
+### 监控其他交易所
 
 创建独立的监控脚本：
 
@@ -358,15 +375,29 @@ ping www.binance.com
 node -v  # 需要 >= 18.0.0
 ```
 
+### 无法获取 X 动态
+
+**症状**: 日志显示 X 账号检查失败
+
+**解决方法**:
+
+```bash
+# 测试 Jina AI API
+curl -s "https://r.jina.ai/twitter/binance" | head -20
+
+# 检查网络连接
+ping r.jina.ai
+```
+
 ### 通知未发送
 
-**症状**: 检测到新公告但未收到飞书消息
+**症状**: 检测到新内容但未收到飞书消息
 
 **解决方法**:
 
 ```bash
 # 检查通知队列
-cat binance-pending-notify.json
+cat binance-*-notify.json
 
 # 检查已发送记录
 cat binance-sent-ids.json
@@ -375,24 +406,25 @@ cat binance-sent-ids.json
 tail -f monitor.log
 
 # 重启监控
-ps aux | grep monitor.js
+ps aux | grep -E "(monitor|x-monitor).js
 kill <PID>
-node monitor.js
+./start-all.sh
 ```
 
 ### 重复通知
 
-**症状**: 同一条公告收到多次通知
+**症状**: 同一条内容收到多次通知
 
 **解决方法**:
 
 ```bash
 # 删除状态文件重置
 rm binance-announce-state.json
+rm binance-x-state.json
 rm binance-sent-ids.json
 
 # 重新启动
-node monitor.js
+./start-all.sh
 ```
 
 ### 内存占用过高
@@ -403,7 +435,7 @@ node monitor.js
 
 ```bash
 # 定期重启（添加到 crontab）
-0 0 * * * pkill -f "node monitor.js" && cd /path/to/skill && node monitor.js &
+0 0 * * * pkill -f "node monitor.js" && pkill -f "node x-monitor.js" && cd /path/to/skill && ./start-all.sh &
 ```
 
 ---
@@ -413,7 +445,8 @@ node monitor.js
 ### API 限流
 
 - 币安公告 API 为公开接口，无需 API Key
-- 建议检查间隔 >= 30 秒
+- X 账号使用 Jina AI Reader API（免费，无需认证）
+- 建议检查间隔 >= 30 秒（公告）和 >= 60 秒（X）
 - 过高的请求频率可能导致 IP 被临时限制
 
 ### 数据安全
@@ -425,6 +458,7 @@ node monitor.js
 ### 网络要求
 
 - 需要能访问 `www.binance.com`
+- 需要能访问 `r.jina.ai`（X 内容抓取）
 - 如在中国大陆，可能需要代理配置
 
 ---
@@ -433,11 +467,11 @@ node monitor.js
 
 | 指标 | 数值 |
 |------|------|
-| 内存占用 | ~50MB |
-| CPU 占用 | < 1% |
-| 网络请求 | 每 30 秒 1 次 |
+| 内存占用 | ~80MB（双监控） |
+| CPU 占用 | < 2% |
+| 网络请求 | 每 30 秒 1 次（公告）+ 每 60 秒 2 次（X 账号） |
 | 响应延迟 | < 2 秒（检测到通知） |
-| 状态文件大小 | < 10KB（100 条记录） |
+| 状态文件大小 | < 20KB（300 条记录） |
 
 ---
 
@@ -459,7 +493,7 @@ npm install
 npm test
 
 # 本地调试
-node monitor.js
+./start-all.sh
 ```
 
 ### 代码规范
@@ -472,6 +506,14 @@ node monitor.js
 ---
 
 ## 📝 版本历史
+
+### v1.1.0 (2026-03-12)
+
+- ✨ 新增 X（Twitter）账号监控功能
+- ✨ 支持监控 @binance 和 @binancezh 两个账号
+- 🐦 使用 Jina AI Reader API 抓取 X 内容
+- 📝 简化 X 动态通知格式
+- 📄 更新文档和配置文件
 
 ### v1.0.0 (2026-03-12)
 
