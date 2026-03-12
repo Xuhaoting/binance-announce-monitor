@@ -1,6 +1,6 @@
 # Binance Announce Monitor
 
-> 币安公告实时监控技能 - 第一时间获取币安官方公告通知
+> 币安公告 + X 账号实时监控技能 - 第一时间获取币安官方动态
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://clawhub.ai)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green.svg)](https://nodejs.org/)
@@ -12,10 +12,11 @@ Binance Announce Monitor 是一个 OpenClaw 技能，用于实时监控币安（
 
 ### 核心特性
 
-- ⚡ **实时监控** - 每 30 秒自动检查一次币安公告 API
-- 🔔 **即时通知** - 检测到新公告立即推送飞书消息
-- 📝 **内容摘要** - 自动提取公告标题、摘要和链接
-- 💾 **状态持久化** - 智能记录已读公告，避免重复通知
+- ⚡ **实时监控** - 公告 API 每 30 秒检查，X 账号每分钟检查
+- 🔔 **即时通知** - 检测到新动态立即推送飞书消息
+- 📝 **内容摘要** - 自动提取公告/推文内容
+- 🐦 **X 账号监控** - 监控 @binance 和 @binancezh 两个官方账号
+- 💾 **状态持久化** - 智能记录已读动态，避免重复通知
 - 🔄 **自动运行** - 后台持续监控，无需人工干预
 - 🛡️ **安全可靠** - 请求频率在 API 限流范围内
 
@@ -28,6 +29,7 @@ Binance Announce Monitor 是一个 OpenClaw 技能，用于实时监控币安（
 | 🔧 系统维护通知 | 提前准备 API 维护、系统升级 |
 | 🎁 活动空投公告 | 不错过任何官方活动和空投 |
 | 📰 重要政策更新 | 快速响应监管政策、业务调整 |
+| 🐦 X 账号动态 | 监控 @binance 和 @binancezh 最新推文 |
 
 ---
 
@@ -77,14 +79,19 @@ cp config.example.json config.json
 ### 启动
 
 ```bash
-# 方式 1: 使用启动脚本（推荐）
-./start.sh
+# 方式 1: 启动全部监控（推荐）
+./start-all.sh
 
-# 方式 2: 直接运行
+# 方式 2: 只启动公告监控
+./start.sh
+# 或
 node monitor.js
 
-# 方式 3: 后台运行
-nohup node monitor.js > monitor.log 2>&1 &
+# 方式 3: 只启动 X 账号监控
+node x-monitor.js
+
+# 方式 4: 后台运行全部监控
+nohup ./start-all.sh > monitor.log 2>&1 &
 ```
 
 ---
@@ -94,14 +101,14 @@ nohup node monitor.js > monitor.log 2>&1 &
 ### 基本命令
 
 ```bash
-# 启动监控
+# 启动全部监控
+./start-all.sh
+
+# 只启动公告监控
 node monitor.js
 
-# 启动通知发送器（可选，独立部署时使用）
-node sender.js
-
-# 同时启动监控和发送器
-npm start
+# 只启动 X 账号监控
+node x-monitor.js
 
 # 查看运行日志
 tail -f monitor.log
@@ -109,8 +116,11 @@ tail -f monitor.log
 # 查看已读公告记录
 cat binance-announce-state.json
 
+# 查看已读 X 动态记录
+cat binance-x-state.json
+
 # 查看待发送通知
-cat binance-pending-notify.json
+cat binance-*-notify.json
 ```
 
 ### 后台运行
@@ -185,7 +195,7 @@ sudo journalctl -u binance-monitor -f
 
 ## 📬 通知格式
 
-收到新公告时，飞书消息格式如下：
+### 公告通知
 
 ```
 📢 **币安新公告**
@@ -194,7 +204,19 @@ sudo journalctl -u binance-monitor -f
 
 {公告摘要}
 
-👉 [查看详情](https://www.binance.com/en/support/announcement/{id})
+👉 [查看详情](链接)
+```
+
+### X 账号动态通知
+
+```
+🐦 **币安 X 动态**
+
+**{账号名称}**
+
+{推文内容}
+
+👉 [查看推文](链接)
 ```
 
 ### 示例
@@ -209,6 +231,16 @@ Binance will list XXX (XXX) and open trading for XXX/BTC, XXX/USDT, XXX/BNB, XXX
 👉 [查看详情](https://www.binance.com/en/support/announcement/12345678)
 ```
 
+```
+🐦 **币安 X 动态**
+
+**Binance 英文**
+
+🚀 Binance will list new tokens! Trading opens at 2024-03-15 10:00 UTC.
+
+👉 [查看推文](https://twitter.com/binance)
+```
+
 ---
 
 ## 📁 文件说明
@@ -217,10 +249,12 @@ Binance will list XXX (XXX) and open trading for XXX/BTC, XXX/USDT, XXX/BNB, XXX
 
 | 文件 | 说明 | 大小 |
 |------|------|------|
-| `monitor.js` | 主监控脚本，负责检查公告 | ~5KB |
-| `sender.js` | 通知发送器，负责推送消息 | ~3KB |
+| `monitor.js` | 公告监控脚本 | ~5KB |
+| `x-monitor.js` | X 账号监控脚本 | ~6KB |
+| `start-all.sh` | 一键启动全部监控 | ~1KB |
+| `start.sh` | 启动公告监控 | ~1KB |
 | `SKILL.md` | 完整技能文档 | ~4KB |
-| `README.md` | 本文件，快速入门指南 | ~8KB |
+| `README.md` | 本文件，快速入门指南 | ~10KB |
 
 ### 配置文件
 
@@ -235,7 +269,9 @@ Binance will list XXX (XXX) and open trading for XXX/BTC, XXX/USDT, XXX/BNB, XXX
 | 文件 | 说明 | 清理建议 |
 |------|------|----------|
 | `binance-announce-state.json` | 已读公告状态 | 自动维护（保留 100 条） |
+| `binance-x-state.json` | 已读 X 动态状态 | 自动维护（保留 200 条） |
 | `binance-pending-notify.json` | 待发送通知队列 | 自动清空 |
+| `binance-x-notify.json` | X 待发送通知队列 | 自动清空 |
 | `binance-sent-ids.json` | 已发送记录 | 自动维护（保留 100 条） |
 
 ---
