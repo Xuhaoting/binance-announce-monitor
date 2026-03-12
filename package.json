@@ -1,0 +1,23 @@
+{
+  "name": "binance-announce-monitor",
+  "version": "1.0.0",
+  "description": "实时监控币安公告并发送飞书通知",
+  "main": "monitor.js",
+  "scripts": {
+    "start": "node monitor.js",
+    "start:sender": "node sender.js",
+    "start:all": "node monitor.js & node sender.js"
+  },
+  "keywords": [
+    "binance",
+    "announce",
+    "monitor",
+    "feishu",
+    "notification"
+  ],
+  "author": "OpenClaw Community",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
